@@ -12,6 +12,15 @@ export class User extends Model {
   declare name: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
+  declare gender: string;
+
+  @Column({ type: DataType.DATEONLY, allowNull: false })
+  declare birthDate: string;
+
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
+  declare isAdmin: boolean;
+
+  @Column({ type: DataType.STRING, allowNull: false })
   declare email: string;
 
   @Column({ type: DataType.STRING, allowNull: false })

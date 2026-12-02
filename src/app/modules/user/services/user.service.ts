@@ -29,6 +29,9 @@ export class UserService implements UserServiceInterface {
     return {
       user: {
         name: user.name,
+        gender: user.gender,
+        birthDate: user.birthDate,
+        isAdmin: user.isAdmin,
         email: user.email,
       },
     };
@@ -49,6 +52,8 @@ export class UserService implements UserServiceInterface {
     await this.userModel.update(
       {
         name: body.name ?? userOld.name,
+        gender: body.gender ?? userOld.gender,
+        birthDate: body.birthDate ?? userOld.birthDate,
         password,
         passwordSalt,
       },
@@ -62,6 +67,9 @@ export class UserService implements UserServiceInterface {
     return {
       user: {
         name: body.name ?? userOld.name,
+        gender: body.gender ?? userOld.gender,
+        birthDate: body.birthDate ?? userOld.birthDate,
+        isAdmin: userOld.isAdmin,
         email: userOld.email,
       },
     };

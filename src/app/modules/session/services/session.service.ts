@@ -65,6 +65,9 @@ export class SessionService implements SessionServiceInterface {
         },
         defaults: {
           name: body.name,
+          gender: body.gender,
+          birthDate: body.birthDate,
+          isAdmin: false,
           email: body.email,
           password: encodePassword(passwordSalt, body.password),
           passwordSalt,
@@ -74,6 +77,9 @@ export class SessionService implements SessionServiceInterface {
         this.validateRegister(wasCreated);
         return {
           name: user.name,
+          gender: user.gender,
+          birthDate: user.birthDate,
+          isAdmin: user.isAdmin,
           email: user.email,
         };
       });

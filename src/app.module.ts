@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from '@app/modules/session/guards/auth.guard';
 import { SessionModule } from '@app/modules/session/session.module';
 import { UserModule } from '@app/modules/user/user.module';
+import { StudyModule } from '@app/modules/study/study.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import appConfig from '@app/configs/app.config';
@@ -21,6 +22,7 @@ import dbConfig from '@app/configs/db.config';
     }),
     SessionModule,
     UserModule,
+    StudyModule,
   ],
   providers: [
     {
