@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { CuqAssessment } from '../cuq/models/cuq-assessment.model';
 import { Chatbot } from '../models/chatbot.model';
 import { StudyChatbot } from '../models/study-chatbot.model';
 import { PutChatbotDto } from '../dtos/requests/put-chatbot.dto';
@@ -19,6 +20,8 @@ export class ChatbotService implements ChatbotServiceInterface {
     private readonly chatbotModel: typeof Chatbot,
     @InjectModel(StudyChatbot)
     private readonly studyChatbotModel: typeof StudyChatbot,
+    @InjectModel(CuqAssessment)
+    private readonly assessmentModel: typeof CuqAssessment,
   ) {}
 
   async getChatbots(): Promise<GetChatbotsResDto> {
@@ -55,9 +58,12 @@ export class ChatbotService implements ChatbotServiceInterface {
     const studyCount = await this.studyChatbotModel.count({
       where: { chatbotId },
     });
-    if (studyCount > 0) {
+    const assessmentCount = await this.assessmentModel.count({
+      where: { chatbotId },
+    });
+    if (studyCount > 0 || assessmentCount > 0) {
       throw new ConflictException(
-        'Chatbot is referenced by one or more studies',
+        'Chatbot is referenced by one or more studies or assessments',
       );
     }
 
