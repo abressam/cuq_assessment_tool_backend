@@ -154,7 +154,7 @@ src/
             │   ├── study-results.controller.ts
             │   ├── study-results.service.interface.ts
             │   └── study-results.service.ts
-            ├── services/         # Study and chatbot catalog business logic
+            ├── services/         # Study/chatbot logic and catalog seeding
             └── study.module.ts
 test/
 ├── comparative-study.e2e-spec.ts
@@ -215,6 +215,9 @@ Sequelize is configured with `autoLoadModels: true` and `synchronize: true`.
 The application synchronizes the model schema at startup; this repository does
 not currently provide database migrations. Back up production data and review
 schema changes before deploying.
+At startup, the chatbot catalog is filled with default external chatbot entries
+if it contains fewer than ten records. Existing entries are preserved, and
+seed URLs are checked to avoid adding the same defaults again on restart.
 
 ### Install and run
 
@@ -432,7 +435,7 @@ src/
             ├── results/
             │   └── dtos/
             │       └── responses/
-            └── services/         # Regras de estudos e catálogo de chatbots
+            └── services/         # Regras de estudo/chatbot e carga inicial do catálogo
 test/
 ├── comparative-study.e2e-spec.ts
 ├── study-flow.e2e-spec.ts
@@ -493,6 +496,9 @@ O Sequelize está configurado com `autoLoadModels: true` e `synchronize: true`.
 A aplicação sincroniza o schema dos modelos na inicialização; este repositório
 atualmente não fornece migrations. Faça backup dos dados de produção e revise
 alterações de schema antes de publicar.
+Na inicialização, o catálogo de chatbots é completado com registros externos
+padrão caso tenha menos de dez itens. Os registros existentes são preservados,
+e as URLs padrão são verificadas para evitar duplicação nos próximos inícios.
 
 ### Instalar e iniciar
 

@@ -16,6 +16,7 @@ import { StudyChatbot } from './models/study-chatbot.model';
 import { StudyResultsController } from './results/study-results.controller';
 import { StudyResultsService } from './results/study-results.service';
 import { ChatbotService } from './services/chatbot.service';
+import { ChatbotSeedService } from './services/chatbot-seed.service';
 import { StudyService } from './services/study.service';
 
 @Module({
@@ -32,6 +33,7 @@ import { StudyService } from './services/study.service';
   providers: [
     AdminGuard,
     ChatbotService,
+    ChatbotSeedService,
     StudyService,
     CuqService,
     PublicStudyService,
