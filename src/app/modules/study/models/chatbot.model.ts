@@ -10,4 +10,7 @@ export class Chatbot extends Model {
 
   @Column({ type: DataType.TEXT, allowNull: false })
   declare description: string;
+
+  @Column({ type: DataType.STRING, allowNull: false })
+  declare url: string;
 }

@@ -1,8 +1,8 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CUQ_QUESTIONS } from '../cuq.constants';
-import { SubmitCuqAnswerDto } from './submit-cuq-answer.dto';
-import { SubmitCuqDto } from './submit-cuq.dto';
+import { CUQ_QUESTIONS } from '../../cuq.constants';
+import { SubmitCuqAnswerDto } from './submit-cuq-answer-req.dto';
+import { SubmitCuqDto } from './submit-cuq-req.dto';
 
 describe('SubmitCuqDto', () => {
   it('accepts 16 distinct valid answers and transforms nested DTOs', async () => {

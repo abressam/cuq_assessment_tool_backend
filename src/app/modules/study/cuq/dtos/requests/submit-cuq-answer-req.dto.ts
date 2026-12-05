@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
-import { CUQ_ANSWER_OPTIONS } from '../cuq.constants';
-import type { CuqAnswerValue } from '../cuq.constants';
+import { CUQ_ANSWER_OPTIONS } from '../../cuq.constants';
+import type { CuqAnswerValue } from '../../cuq.constants';
 
 export class SubmitCuqAnswerDto {
   @ApiProperty({ minimum: 1, maximum: 16 })

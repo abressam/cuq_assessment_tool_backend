@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ChatbotDto } from '../../dtos/chatbot.dto';
-import { CuqQuestionDto } from './cuq-question.dto';
+import { ChatbotDto } from '../../../dtos/responses/chatbot-res.dto';
+import { CuqQuestionDto } from './cuq-question-res.dto';
 
 export class CuqQuestionnaireResDto {
   @ApiProperty()

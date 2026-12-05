@@ -1,6 +1,6 @@
 import { UserService } from '@app/modules/user/services/user.service';
 import { UserControllerInterface } from '@app/modules/user/controllers/user.controller.interface';
-import { ErrorDto } from '@app/modules/session/dtos/error.dto';
+import { ErrorDto } from '@app/modules/session/dtos/responses/error-res.dto';
 import { DeleteUserResDto } from '@app/modules/user/dtos/responses/delete-user-res.dto';
 import { GetUserResDto } from '@app/modules/user/dtos/responses/get-user-res.dto';
 import { PutUserReqDto } from '@app/modules/user/dtos/requests/put-user-req.dto';
@@ -92,10 +92,7 @@ export class UserController implements UserControllerInterface {
     description: 'User not found',
     type: ErrorDto,
   })
-  async putUser(
-    @Body() body: PutUserReqDto,
-    @Request() req: ExpressRequest,
-  ) {
+  async putUser(@Body() body: PutUserReqDto, @Request() req: ExpressRequest) {
     const logger = new Logger(UserController.name);
 
     try {

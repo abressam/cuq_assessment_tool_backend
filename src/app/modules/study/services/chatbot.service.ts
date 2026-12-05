@@ -7,7 +7,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { CuqAssessment } from '../cuq/models/cuq-assessment.model';
 import { Chatbot } from '../models/chatbot.model';
 import { StudyChatbot } from '../models/study-chatbot.model';
-import { PutChatbotDto } from '../dtos/requests/put-chatbot.dto';
+import { PutChatbotDto } from '../dtos/requests/put-chatbot-req.dto';
 import { DeleteChatbotResDto } from '../dtos/responses/delete-chatbot-res.dto';
 import { GetChatbotResDto } from '../dtos/responses/get-chatbot-res.dto';
 import { GetChatbotsResDto } from '../dtos/responses/get-chatbots-res.dto';
@@ -40,6 +40,7 @@ export class ChatbotService implements ChatbotServiceInterface {
     const chatbot = await this.chatbotModel.create({
       name: body.name,
       description: body.description,
+      url: body.url,
     });
     return { chatbot: this.toDto(chatbot) };
   }
@@ -84,6 +85,7 @@ export class ChatbotService implements ChatbotServiceInterface {
       id: chatbot.id,
       name: chatbot.name,
       description: chatbot.description,
+      url: chatbot.url,
     };
   }
 }

@@ -1,7 +1,7 @@
 import { DeleteChatbotResDto } from '../dtos/responses/delete-chatbot-res.dto';
 import { GetChatbotResDto } from '../dtos/responses/get-chatbot-res.dto';
 import { GetChatbotsResDto } from '../dtos/responses/get-chatbots-res.dto';
-import { PutChatbotDto } from '../dtos/requests/put-chatbot.dto';
+import { PutChatbotDto } from '../dtos/requests/put-chatbot-req.dto';
 
 export interface ChatbotServiceInterface {
   getChatbots(): Promise<GetChatbotsResDto>;

@@ -7,7 +7,7 @@ import {
   IsArray,
   ValidateNested,
 } from 'class-validator';
-import { SubmitCuqAnswerDto } from './submit-cuq-answer.dto';
+import { SubmitCuqAnswerDto } from './submit-cuq-answer-req.dto';
 
 export class SubmitCuqDto {
   @ApiProperty({ type: [SubmitCuqAnswerDto], minItems: 16, maxItems: 16 })

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, IsUrl } from 'class-validator';
 
 export class PutChatbotDto {
   @ApiProperty()
@@ -11,4 +11,8 @@ export class PutChatbotDto {
   @IsString()
   @IsNotEmpty()
   description: string;
+
+  @ApiProperty({ format: 'uri', example: 'https://example.com/chatbot' })
+  @IsUrl({ require_protocol: true })
+  url: string;
 }

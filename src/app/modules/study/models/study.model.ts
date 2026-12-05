@@ -7,7 +7,10 @@ import {
   Model,
   Table,
 } from 'sequelize-typescript';
-import { StudyDesignType, StudyLanguage } from '../dtos/requests/create-study.dto';
+import {
+  StudyDesignType,
+  StudyLanguage,
+} from '../dtos/requests/create-study-req.dto';
 
 @Table({ tableName: 'Study', timestamps: false })
 export class Study extends Model {
@@ -21,12 +24,21 @@ export class Study extends Model {
   declare description: string;
 
   @Column({ type: DataType.TEXT, allowNull: false })
+  declare objective: string;
+
+  @Column({ type: DataType.TEXT, allowNull: false })
   declare consentTerm: string;
 
-  @Column({ type: DataType.ENUM(...Object.values(StudyDesignType)), allowNull: false })
+  @Column({
+    type: DataType.ENUM(...Object.values(StudyDesignType)),
+    allowNull: false,
+  })
   declare designType: StudyDesignType;
 
-  @Column({ type: DataType.ENUM(...Object.values(StudyLanguage)), allowNull: false })
+  @Column({
+    type: DataType.ENUM(...Object.values(StudyLanguage)),
+    allowNull: false,
+  })
   declare language: StudyLanguage;
 
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
@@ -37,6 +49,9 @@ export class Study extends Model {
 
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   declare includeSus: boolean;
+
+  @Column({ type: DataType.STRING(64), allowNull: false, unique: true })
+  declare shareToken: string;
 
   @ForeignKey(() => User)
   @Column({ type: DataType.INTEGER, allowNull: false })

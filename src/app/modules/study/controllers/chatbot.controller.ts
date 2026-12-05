@@ -16,9 +16,9 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorDto } from '@app/modules/session/dtos/error.dto';
+import { ErrorDto } from '@app/modules/session/dtos/responses/error-res.dto';
 import { AdminGuard } from '../guards/admin.guard';
-import { PutChatbotDto } from '../dtos/requests/put-chatbot.dto';
+import { PutChatbotDto } from '../dtos/requests/put-chatbot-req.dto';
 import { DeleteChatbotResDto } from '../dtos/responses/delete-chatbot-res.dto';
 import { GetChatbotResDto } from '../dtos/responses/get-chatbot-res.dto';
 import { GetChatbotsResDto } from '../dtos/responses/get-chatbots-res.dto';

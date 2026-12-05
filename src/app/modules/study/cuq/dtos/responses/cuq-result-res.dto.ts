@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { CuqAnswerValue } from '../cuq.constants';
+import { ChatbotDto } from '../../../dtos/responses/chatbot-res.dto';
+import type { CuqAnswerValue } from '../../cuq.constants';
 
 export class CuqResultAnswerDto {
   @ApiProperty()
@@ -42,4 +43,10 @@ export class CuqResultResDto {
 
   @ApiProperty()
   submittedAt: Date;
+
+  @ApiProperty()
+  isComplete: boolean;
+
+  @ApiProperty({ type: ChatbotDto, nullable: true })
+  nextChatbot: ChatbotDto | null;
 }

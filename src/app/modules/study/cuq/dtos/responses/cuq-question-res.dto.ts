@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CuqAnswerOptionDto } from './cuq-answer-option.dto';
+import { CuqAnswerOptionDto } from './cuq-answer-option-res.dto';
 
 export class CuqQuestionDto {
   @ApiProperty()

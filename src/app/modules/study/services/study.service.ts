@@ -1,15 +1,22 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { InjectConnection, InjectModel } from '@nestjs/sequelize';
 import { Op, Sequelize } from 'sequelize';
-import { CreateStudyDto, isChatbotCountValidForDesign } from '../dtos/requests/create-study.dto';
-import { PutStudyDto } from '../dtos/requests/put-study.dto';
+import type { Transaction } from 'sequelize';
+import {
+  CreateStudyDto,
+  isChatbotCountValidForDesign,
+} from '../dtos/requests/create-study-req.dto';
+import { PutStudyDto } from '../dtos/requests/put-study-req.dto';
 import { Chatbot } from '../models/chatbot.model';
 import { Study } from '../models/study.model';
 import { StudyChatbot } from '../models/study-chatbot.model';
+import { StudyParticipant } from '../participants/models/study-participant.model';
 import { DeleteStudyResDto } from '../dtos/responses/delete-study-res.dto';
 import { GetStudiesResDto } from '../dtos/responses/get-studies-res.dto';
 import { GetStudyResDto } from '../dtos/responses/get-study-res.dto';
@@ -26,6 +33,8 @@ export class StudyService implements StudyServiceInterface {
     private readonly chatbotModel: typeof Chatbot,
     @InjectModel(StudyChatbot)
     private readonly studyChatbotModel: typeof StudyChatbot,
+    @InjectModel(StudyParticipant)
+    private readonly participantModel: typeof StudyParticipant,
   ) {}
 
   async getStudies(userId: number): Promise<GetStudiesResDto> {
@@ -56,12 +65,14 @@ export class StudyService implements StudyServiceInterface {
         {
           title: body.title,
           description: body.description,
+          objective: body.objective,
           consentTerm: body.consentTerm,
           designType: body.designType,
           language: body.language,
           randomizeItems: body.randomizeItems ?? false,
           collectDemographics: body.collectDemographics ?? false,
           includeSus: body.includeSus ?? false,
+          shareToken: randomBytes(32).toString('hex'),
           userId,
         },
         { transaction },
@@ -81,31 +92,64 @@ export class StudyService implements StudyServiceInterface {
     studyId: number,
     body: PutStudyDto,
   ): Promise<GetStudyResDto> {
-    const study = await this.findOwnedStudy(userId, studyId);
-    const currentLinks = await this.studyChatbotModel.findAll({
-      where: { studyId },
-      order: [['chatbotId', 'ASC']],
-    });
-    const chatbotIds =
-      body.chatbots?.map(({ id }) => id) ??
-      currentLinks.map(({ chatbotId }) => chatbotId);
-    const designType = body.designType ?? study.designType;
-    this.validateChatbotCount(designType, chatbotIds.length);
-
-    if (body.chatbots) {
-      await this.validateChatbotsExist(chatbotIds);
-    }
-
     await this.sequelize.transaction(async (transaction) => {
+      const studyResult = await this.studyModel.findOne({
+        where: { id: studyId, userId },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      const study = this.validateOwnedStudy(studyResult);
+
+      const currentLinks = await this.studyChatbotModel.findAll({
+        where: { studyId },
+        order: [['chatbotId', 'ASC']],
+        transaction,
+      });
+      const currentChatbotIds = currentLinks.map(({ chatbotId }) => chatbotId);
+      const requestedChatbotIds = body.chatbots?.map(({ id }) => id);
+      const chatbotIds = requestedChatbotIds ?? currentChatbotIds;
+      const designType = body.designType ?? study.designType;
+      this.validateChatbotCount(designType, chatbotIds.length);
+
+      if (requestedChatbotIds) {
+        await this.validateChatbotsExist(requestedChatbotIds, transaction);
+      }
+
+      const sortedCurrentChatbotIds = [...currentChatbotIds].sort(
+        (a, b) => a - b,
+      );
+      const sortedRequestedChatbotIds = [...(requestedChatbotIds ?? [])].sort(
+        (a, b) => a - b,
+      );
+      const changedChatbots =
+        requestedChatbotIds !== undefined &&
+        (requestedChatbotIds.length !== currentChatbotIds.length ||
+          sortedRequestedChatbotIds.some(
+            (chatbotId, index) => chatbotId !== sortedCurrentChatbotIds[index],
+          ));
+      const changedSequence =
+        changedChatbots || designType !== study.designType;
+      if (
+        changedSequence &&
+        (await this.participantModel.count({
+          where: { studyId },
+          transaction,
+        })) > 0
+      ) {
+        throw new ConflictException(
+          'Chatbot selection and study design cannot change after participation has started',
+        );
+      }
+
       const { chatbots: _chatbots, ...studyChanges } = body;
       await study.update(studyChanges, { transaction });
-      if (body.chatbots) {
+      if (requestedChatbotIds) {
         await this.studyChatbotModel.destroy({
           where: { studyId },
           transaction,
         });
         await this.studyChatbotModel.bulkCreate(
-          chatbotIds.map((chatbotId) => ({ studyId, chatbotId })),
+          requestedChatbotIds.map((chatbotId) => ({ studyId, chatbotId })),
           { transaction },
         );
       }
@@ -136,6 +180,10 @@ export class StudyService implements StudyServiceInterface {
     const study = await this.studyModel.findOne({
       where: { id: studyId, userId },
     });
+    return this.validateOwnedStudy(study);
+  }
+
+  private validateOwnedStudy(study: Study | null): Study {
     if (!study) {
       throw new NotFoundException('Study not found');
     }
@@ -153,10 +201,14 @@ export class StudyService implements StudyServiceInterface {
     }
   }
 
-  private async validateChatbotsExist(chatbotIds: number[]): Promise<void> {
+  private async validateChatbotsExist(
+    chatbotIds: number[],
+    transaction?: Transaction,
+  ): Promise<void> {
     const chatbots = await this.chatbotModel.findAll({
       attributes: ['id'],
       where: { id: { [Op.in]: chatbotIds } },
+      ...(transaction ? { transaction } : {}),
     });
     if (chatbots.length !== chatbotIds.length) {
       throw new BadRequestException('One or more chatbots do not exist');
@@ -181,14 +233,17 @@ export class StudyService implements StudyServiceInterface {
           id: chatbot.id,
           name: chatbot.name,
           description: chatbot.description,
+          url: chatbot.url,
         },
       ]),
     );
 
     return {
       id: study.id,
+      sharePath: `/public/studies/${study.shareToken}`,
       title: study.title,
       description: study.description,
+      objective: study.objective,
       consentTerm: study.consentTerm,
       designType: study.designType,
       language: study.language,

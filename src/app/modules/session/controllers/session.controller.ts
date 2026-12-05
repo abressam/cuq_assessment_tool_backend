@@ -1,16 +1,11 @@
 import { SessionService } from '@app/modules/session/services/session.service';
 import { SessionControllerInterface } from '@app/modules/session/controllers/session.controller.interface';
-import { ErrorDto } from '@app/modules/session/dtos/error.dto';
+import { ErrorDto } from '@app/modules/session/dtos/responses/error-res.dto';
 import { GetUserResDto } from '@app/modules/user/dtos/responses/get-user-res.dto';
 import { PostLoginResDto } from '@app/modules/session/dtos/responses/post-login-res.dto';
 import { PostLoginReqDto } from '@app/modules/session/dtos/requests/post-login-req.dto';
 import { PostCredentialsReqDto } from '@app/modules/session/dtos/requests/post-credentials-req.dto';
-import {
-  ApiHeader,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   Controller,
   Post,

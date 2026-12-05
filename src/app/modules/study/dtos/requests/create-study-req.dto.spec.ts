@@ -4,8 +4,8 @@ import {
   CreateStudyDto,
   StudyDesignType,
   StudyLanguage,
-} from './create-study.dto';
-import { StudyChatbotDto } from './study-chatbot.dto';
+} from './create-study-req.dto';
+import { StudyChatbotDto } from './study-chatbot-req.dto';
 
 function createStudy(
   designType: StudyDesignType,
@@ -14,6 +14,7 @@ function createStudy(
   return plainToInstance(CreateStudyDto, {
     title: 'Study',
     description: 'Study description',
+    objective: 'Study objective',
     consentTerm: 'Consent',
     designType,
     language: StudyLanguage.EN,
@@ -38,9 +39,7 @@ describe('CreateStudyDto', () => {
   });
 
   it('rejects chatbot counts that do not match the design type', async () => {
-    const errors = await validate(
-      createStudy(StudyDesignType.COMPARATIVE, 1),
-    );
+    const errors = await validate(createStudy(StudyDesignType.COMPARATIVE, 1));
 
     expect(errors[0]?.constraints).toHaveProperty(
       'chatbotCountMatchesDesignType',
@@ -52,8 +51,8 @@ describe('CreateStudyDto', () => {
     dto.chatbots[0].id = 0;
 
     const errors = await validate(dto);
-    expect(
-      errors[0]?.children?.[0]?.children?.[0]?.constraints,
-    ).toHaveProperty('min');
+    expect(errors[0]?.children?.[0]?.children?.[0]?.constraints).toHaveProperty(
+      'min',
+    );
   });
 });
