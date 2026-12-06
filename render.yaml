@@ -1,0 +1,48 @@
+# Render Blueprint: deploys the database, the NestJS API and the Next.js front end
+# from this repository in one go. Render dashboard → New → Blueprint → pick this repo.
+databases:
+  - name: cuq-db
+    plan: free
+    region: oregon
+    databaseName: cuq_assessment_tool
+
+services:
+  - type: web
+    name: cuq-backend
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /cuq_assessment_tool_backend/swagger
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_HOST
+        fromDatabase: { name: cuq-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: cuq-db, property: port }
+      - key: DB_USER
+        fromDatabase: { name: cuq-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: cuq-db, property: password }
+      - key: DB_NAME
+        fromDatabase: { name: cuq-db, property: database }
+      - key: JWT_SECRET
+        generateValue: true
+
+  - type: web
+    name: cuq-lab
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Read at build time. If Render gives the API a different address
+      # (shown on the cuq-backend page), change this and redeploy the front end.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://cuq-backend.onrender.com/cuq_assessment_tool_backend
