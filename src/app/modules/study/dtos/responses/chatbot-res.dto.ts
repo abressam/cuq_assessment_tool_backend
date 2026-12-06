@@ -9,4 +9,7 @@ export class ChatbotDto {
 
   @ApiProperty()
   description: string;
+
+  @ApiProperty({ format: 'uri' })
+  url: string;
 }

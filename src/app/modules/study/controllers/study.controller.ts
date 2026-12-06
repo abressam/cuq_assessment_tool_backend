@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Request } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Request,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -7,9 +17,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { ErrorDto } from '@app/modules/session/dtos/error.dto';
-import { CreateStudyDto } from '../dtos/requests/create-study.dto';
-import { PutStudyDto } from '../dtos/requests/put-study.dto';
+import { ErrorDto } from '@app/modules/session/dtos/responses/error-res.dto';
+import { CreateStudyDto } from '../dtos/requests/create-study-req.dto';
+import { PutStudyDto } from '../dtos/requests/put-study-req.dto';
 import { DeleteStudyResDto } from '../dtos/responses/delete-study-res.dto';
 import { GetStudiesResDto } from '../dtos/responses/get-studies-res.dto';
 import { GetStudyResDto } from '../dtos/responses/get-study-res.dto';

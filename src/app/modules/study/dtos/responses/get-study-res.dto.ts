@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmptyObject } from 'class-validator';
-import { StudyDto } from '../study.dto';
+import { StudyDto } from './study-res.dto';
 
 export class GetStudyResDto {
   @ApiProperty({ type: StudyDto })

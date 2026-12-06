@@ -1,10 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsDateString,
-  IsOptional,
-  IsString,
-  Matches,
-} from 'class-validator';
+import { IsDateString, IsOptional, IsString, Matches } from 'class-validator';
 import { IsAdult } from '@app/modules/user/dtos/validators/is-adult.validator';
 
 export class PutUserReqDto {

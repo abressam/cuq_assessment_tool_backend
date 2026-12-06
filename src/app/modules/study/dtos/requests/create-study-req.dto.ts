@@ -16,7 +16,7 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import { StudyChatbotDto } from './study-chatbot.dto';
+import { StudyChatbotDto } from './study-chatbot-req.dto';
 
 export enum StudyDesignType {
   SIMPLE = 'simple',
@@ -43,16 +43,15 @@ export function isChatbotCountValidForDesign(
 
 @ValidatorConstraint({ name: 'chatbotCountMatchesDesignType', async: false })
 class ChatbotCountMatchesDesignType implements ValidatorConstraintInterface {
-  validate(
-    chatbots: unknown,
-    args: ValidationArguments,
-  ): boolean {
+  validate(chatbots: unknown, args: ValidationArguments): boolean {
     if (!Array.isArray(chatbots)) {
       return true;
     }
 
     const { designType } = args.object as { designType?: StudyDesignType };
-    if (!Object.values(StudyDesignType).includes(designType as StudyDesignType)) {
+    if (
+      !Object.values(StudyDesignType).includes(designType as StudyDesignType)
+    ) {
       return true;
     }
     return isChatbotCountValidForDesign(
@@ -76,6 +75,11 @@ export class CreateStudyDto {
   @IsString()
   @IsNotEmpty()
   description: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  objective: string;
 
   @ApiProperty()
   @IsString()
@@ -109,9 +113,4 @@ export class CreateStudyDto {
   @IsBoolean()
   @IsOptional()
   collectDemographics?: boolean;
-
-  @ApiPropertyOptional()
-  @IsBoolean()
-  @IsOptional()
-  includeSus?: boolean;
 }
