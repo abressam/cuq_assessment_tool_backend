@@ -67,10 +67,6 @@ participant tokens or consent text.
 - CSV exports with one row per participant/chatbot assessment; JSON exports
   include both the aggregate report and assessment-level responses.
 
-<p><strong>Current limitation:</strong> Studies can store the <code>includeSus</code>
-flag, but the SUS questionnaire, response collection, scoring, and reporting
-have not been implemented yet.</p>
-
 ### API overview
 
 The API uses a global URL prefix derived from the package name:
@@ -353,9 +349,6 @@ participantes nem o texto de consentimento.
   são retornados somente quando o estudo coleta dados demográficos.
 - Exportações CSV com uma linha por avaliação participante/chatbot; exportações
   JSON incluem o relatório agregado e as respostas por avaliação.
-
-<p><strong>Limitação atual:</strong> Os estudos podem armazenar a flag
-<code>includeSus</code>, mas o questionário SUS, a coleta de respostas, o cálculo do escore e os relatórios SUS ainda não foram implementados.</p>
 
 ### Visão geral da API
 

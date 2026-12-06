@@ -38,9 +38,6 @@ export class StudyDto {
   @ApiProperty()
   collectDemographics: boolean;
 
-  @ApiProperty()
-  includeSus: boolean;
-
   @ApiProperty({ type: [ChatbotDto] })
   chatbots: ChatbotDto[];
 }

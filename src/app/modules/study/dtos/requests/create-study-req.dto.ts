@@ -113,9 +113,4 @@ export class CreateStudyDto {
   @IsBoolean()
   @IsOptional()
   collectDemographics?: boolean;
-
-  @ApiPropertyOptional()
-  @IsBoolean()
-  @IsOptional()
-  includeSus?: boolean;
 }

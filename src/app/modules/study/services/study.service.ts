@@ -71,7 +71,6 @@ export class StudyService implements StudyServiceInterface {
           language: body.language,
           randomizeItems: body.randomizeItems ?? false,
           collectDemographics: body.collectDemographics ?? false,
-          includeSus: body.includeSus ?? false,
           shareToken: randomBytes(32).toString('hex'),
           userId,
         },
@@ -249,7 +248,6 @@ export class StudyService implements StudyServiceInterface {
       language: study.language,
       randomizeItems: study.randomizeItems,
       collectDemographics: study.collectDemographics,
-      includeSus: study.includeSus,
       chatbots: chatbotIds
         .map((chatbotId) => chatbotById.get(chatbotId))
         .filter((chatbot) => chatbot !== undefined),

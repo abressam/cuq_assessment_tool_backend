@@ -47,9 +47,6 @@ export class Study extends Model {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   declare collectDemographics: boolean;
 
-  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
-  declare includeSus: boolean;
-
   @Column({ type: DataType.STRING(64), allowNull: false, unique: true })
   declare shareToken: string;
 
