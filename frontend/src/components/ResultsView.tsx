@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { binLabel, binScores, fmt } from '@/lib/cuq';
-import { EXPERIENCE_PT } from '@/lib/i18n';
+import { useT } from '@/lib/prefs';
 import { SERIES } from '@/lib/ui';
 import { ScoreRing } from './ScoreRing';
 import { Icon } from './Icon';
@@ -27,6 +27,8 @@ const tooltipStyle = {
 };
 
 export function ResultsView({ results }: { results: StudyResults }) {
+  const t = useT();
+  const r = t.results;
   const bots = results.chatbots;
   const totalAssessments = bots.reduce((n, b) => n + b.assessmentCount, 0);
 
@@ -36,11 +38,8 @@ export function ResultsView({ results }: { results: StudyResults }) {
         <span className="done-mark" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
           <Icon name="chart" size={30} />
         </span>
-        <h2>Ainda não há respostas</h2>
-        <p className="muted">
-          Compartilhe o link do estudo ou use “Abrir como participante” para enviar a primeira resposta.
-          Os resultados aparecem aqui assim que alguém concluir o questionário.
-        </p>
+        <h2>{r.emptyTitle}</h2>
+        <p className="muted">{r.emptyBody}</p>
       </div>
     );
   }
@@ -77,17 +76,17 @@ export function ResultsView({ results }: { results: StudyResults }) {
       <div className="bot-stats">
         {bots.map((b, i) => (
           <div className="bot-stat" key={b.chatbotId}>
-            <ScoreRing value={b.meanScore} size={78} stroke={8} color={COLORS[i]} label={`${b.chatbotName}: CUQ médio ${fmt(b.meanScore)}`} />
+            <ScoreRing value={b.meanScore} size={78} stroke={8} color={COLORS[i]} label={r.botMean(b.chatbotName, fmt(b.meanScore))} />
             <div className="stack-sm" style={{ gap: 4, minWidth: 0 }}>
               <span className="name">
                 <span className="dot" style={{ background: COLORS[i] }} />
                 {b.chatbotName}
               </span>
               <span className="small muted num">
-                IC {b.confidenceInterval.confidenceLevel}%: {fmt(b.confidenceInterval.lower)} – {fmt(b.confidenceInterval.upper)}
+                {r.ci(b.confidenceInterval.confidenceLevel)}: {fmt(b.confidenceInterval.lower)} – {fmt(b.confidenceInterval.upper)}
               </span>
               <span className="small muted">
-                {b.assessmentCount} avaliaç{b.assessmentCount === 1 ? 'ão' : 'ões'} · mediana {fmt(b.medianScore)}
+                {r.assessmentsMedian(b.assessmentCount, fmt(b.medianScore))}
               </span>
             </div>
           </div>
@@ -96,21 +95,19 @@ export function ResultsView({ results }: { results: StudyResults }) {
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Resumo estatístico</h2>
-          <span className="small muted">
-            {results.participantCount} participantes · {results.completedParticipantCount} concluíram
-          </span>
+          <h2>{r.summary}</h2>
+          <span className="small muted">{r.participantsLine(results.participantCount, results.completedParticipantCount)}</span>
         </div>
         <div className="tbl-wrap">
           <table>
             <thead>
               <tr>
-                <th>Chatbot</th>
+                <th>{r.colBot}</th>
                 <th className="num">n</th>
-                <th className="num">Média</th>
-                <th className="num">Mediana</th>
-                <th className="num">Desvio padrão</th>
-                <th className="num">IC 95%</th>
+                <th className="num">{r.colMean}</th>
+                <th className="num">{r.colMedian}</th>
+                <th className="num">{r.colSd}</th>
+                <th className="num">{r.colCi}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,15 +129,13 @@ export function ResultsView({ results }: { results: StudyResults }) {
             </tbody>
           </table>
         </div>
-        <p className="small muted">
-          Escore CUQ de 0 a 100. Intervalo de confiança t de Student; com menos de 2 respostas ele não é calculado.
-        </p>
+        <p className="small muted">{r.tableNote}</p>
       </div>
 
       {bots.length > 1 && (
         <div className="panel">
-          <h2>Comparação entre chatbots</h2>
-          <p className="small muted">Barras = média; traços = intervalo de confiança de 95%.</p>
+          <h2>{r.comparison}</h2>
+          <p className="small muted">{r.comparisonNote}</p>
           <div className="chart">
             <ResponsiveContainer>
               <BarChart data={comparison} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
@@ -148,7 +143,7 @@ export function ResultsView({ results }: { results: StudyResults }) {
                 <XAxis dataKey="name" tick={axis} stroke="var(--line)" />
                 <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} allowDataOverflow tick={axis} stroke="var(--line)" />
                 <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
-                <Bar dataKey="mean" name="CUQ médio" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                <Bar dataKey="mean" name={t.study.meanCuq} radius={[4, 4, 0, 0]} isAnimationActive={false}>
                   {comparison.map((_, i) => (
                     <Cell key={i} fill={COLORS[i]} />
                   ))}
@@ -161,7 +156,7 @@ export function ResultsView({ results }: { results: StudyResults }) {
       )}
 
       <div className="panel">
-        <h2>Distribuição dos escores</h2>
+        <h2>{r.distribution}</h2>
         <div className="chart">
           <ResponsiveContainer>
             <BarChart data={histogram} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
@@ -179,11 +174,8 @@ export function ResultsView({ results }: { results: StudyResults }) {
       </div>
 
       <div className="panel">
-        <h2>Contribuição média por item</h2>
-        <p className="small muted">
-          De 0 a 4 pontos por item, já com os itens negativos (pares) invertidos: maior é sempre melhor.
-          Passe o cursor sobre uma barra para ver o texto do item.
-        </p>
+        <h2>{r.perItem}</h2>
+        <p className="small muted">{r.perItemNote}</p>
         <div className="chart tall">
           <ResponsiveContainer>
             <BarChart data={questions} layout="vertical" margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
@@ -206,11 +198,12 @@ export function ResultsView({ results }: { results: StudyResults }) {
 
       {results.demographics && (
         <div className="grid2">
-          <Counts title="Faixa etária" rows={results.demographics.ageGroups} label={(v) => `${v} anos`} />
+          <Counts title={r.ageGroup} rows={results.demographics.ageGroups} label={(v) => t.ageLabel(v)} empty={r.noAnswers} />
           <Counts
-            title="Experiência com chatbots"
+            title={r.experience}
             rows={results.demographics.chatbotExperience}
-            label={(v) => EXPERIENCE_PT[v] ?? v}
+            label={(v) => t.experience[v] ?? v}
+            empty={r.noAnswers}
           />
         </div>
       )}
@@ -222,10 +215,12 @@ function Counts({
   title,
   rows,
   label,
+  empty,
 }: {
   title: string;
   rows: { value: string; count: number }[];
   label: (value: string) => string;
+  empty: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
@@ -243,7 +238,7 @@ function Counts({
             </span>
           </div>
         ))}
-        {rows.length === 0 && <p className="muted small">Sem respostas</p>}
+        {rows.length === 0 && <p className="muted small">{empty}</p>}
       </div>
     </div>
   );

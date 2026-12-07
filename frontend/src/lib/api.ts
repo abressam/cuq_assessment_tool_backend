@@ -85,7 +85,7 @@ interface RequestOptions {
 }
 
 async function parseError(response: Response): Promise<ApiError> {
-  let message = response.statusText || 'Erro inesperado';
+  let message = response.statusText || 'Unexpected error';
   try {
     const data = await response.json();
     if (typeof data?.message === 'string') message = data.message;
@@ -107,7 +107,7 @@ async function send(path: string, options: RequestOptions, token?: string | null
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Não foi possível conectar ao servidor. Verifique se o backend está rodando.');
+    throw new ApiError(0, 'Network error');
   }
 }
 

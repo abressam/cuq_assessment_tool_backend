@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/components/Toast';
+import { PrefsProvider } from '@/lib/prefs';
+import { PREFS_BOOT_SCRIPT } from '@/lib/prefs-boot';
 
 export const metadata: Metadata = {
   title: 'CUQ Lab',
-  description: 'Estudos de usabilidade de chatbots com o Chatbot Usability Questionnaire (CUQ).',
+  description: 'Chatbot usability studies with the Chatbot Usability Questionnaire (CUQ) · Estudos de usabilidade de chatbots com o CUQ.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
@@ -21,9 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <AuthProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </AuthProvider>
+        <PrefsProvider>
+          <AuthProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </AuthProvider>
+        </PrefsProvider>
       </body>
     </html>
   );
