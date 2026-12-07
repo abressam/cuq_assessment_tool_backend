@@ -30,6 +30,13 @@ services:
         fromDatabase: { name: cuq-db, property: database }
       - key: JWT_SECRET
         generateValue: true
+      # Password reset emails. Brevo's HTTPS API is used because the free plan blocks SMTP.
+      - key: FRONTEND_URL
+        value: https://cuq-lab.onrender.com
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
 
   - type: web
     name: cuq-lab

@@ -63,13 +63,19 @@ function LoginForm() {
       </div>
       {params.get('registered') && <p className="alert ok">{t.auth.registered}</p>}
       {params.get('expired') && <p className="alert info">{t.auth.expired}</p>}
+      {params.get('reset') && <p className="alert ok">{t.auth.resetDone}</p>}
       <form onSubmit={onSubmit} className="panel-glass">
         <label className="f" htmlFor="email">
           {t.auth.email}
           <input id="email" type="email" autoComplete="email" required placeholder={t.auth.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="f" htmlFor="password">
-          {t.auth.password}
+          <span className="label-row">
+            {t.auth.password}
+            <Link href="/forgot-password" className="label-link">
+              {t.auth.forgot}
+            </Link>
+          </span>
           <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {errorText && (

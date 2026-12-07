@@ -5,6 +5,9 @@ import { GetUserResDto } from '@app/modules/user/dtos/responses/get-user-res.dto
 import { PostLoginResDto } from '@app/modules/session/dtos/responses/post-login-res.dto';
 import { PostLoginReqDto } from '@app/modules/session/dtos/requests/post-login-req.dto';
 import { PostCredentialsReqDto } from '@app/modules/session/dtos/requests/post-credentials-req.dto';
+import { PostForgotPasswordReqDto } from '@app/modules/session/dtos/requests/post-forgot-password-req.dto';
+import { PostResetPasswordReqDto } from '@app/modules/session/dtos/requests/post-reset-password-req.dto';
+import { MessageResDto } from '@app/modules/session/dtos/responses/message-res.dto';
 import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   Controller,
@@ -72,6 +75,62 @@ export class SessionController implements SessionControllerInterface {
     try {
       logger.log('postCredentials()');
       return await this.sessionService.postCredentials(body);
+    } catch (error) {
+      logger.error(error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('Internal server error', 500);
+    }
+  }
+
+  @Post('forgot-password')
+  @Public()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Email a one-time password reset link' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Always the same answer, whether or not the email has an account',
+    type: MessageResDto,
+  })
+  async postForgotPassword(
+    @Body() body: PostForgotPasswordReqDto,
+  ): Promise<MessageResDto> {
+    const logger = new Logger(SessionController.name);
+    try {
+      logger.log('postForgotPassword()');
+      return await this.sessionService.requestPasswordReset(body);
+    } catch (error) {
+      logger.error(error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('Internal server error', 500);
+    }
+  }
+
+  @Post('reset-password')
+  @Public()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Set a new password with a reset link token' })
+  @ApiResponse({
+    status: 200,
+    description: 'Password updated',
+    type: MessageResDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid or expired reset token',
+    type: ErrorDto,
+  })
+  async postResetPassword(
+    @Body() body: PostResetPasswordReqDto,
+  ): Promise<MessageResDto> {
+    const logger = new Logger(SessionController.name);
+    try {
+      logger.log('postResetPassword()');
+      return await this.sessionService.resetPassword(body);
     } catch (error) {
       logger.error(error);
       if (error instanceof HttpException) {

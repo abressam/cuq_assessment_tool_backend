@@ -75,7 +75,7 @@ The API uses a global URL prefix derived from the package name:
 
 | Area | Routes | Access |
 | --- | --- | --- |
-| Sessions | `POST /session/register`, `POST /session/login`, `POST /session/refresh` | Public |
+| Sessions | `POST /session/register`, `POST /session/login`, `POST /session/refresh`, `POST /session/forgot-password`, `POST /session/reset-password` | Public |
 | User profile | `GET /user/info`, `PUT /user/alter`, `DELETE /user/remove` | Bearer access token |
 | Chatbot catalog | `GET /chatbot`, `GET /chatbot/:id` | Bearer access token |
 | Chatbot administration | `POST /chatbot`, `PUT /chatbot/:id`, `DELETE /chatbot/:id` | Administrator access token |
@@ -91,6 +91,15 @@ participant CUQ and progress endpoints expect the anonymous participant token
 in the `x-participant-token` header.
 
 The export endpoint defaults to CSV. Set `format=json` to receive JSON.
+
+**Password reset.** `POST /session/forgot-password` takes `{ email, language }`
+(`language` is `pt` or `en`, for the email) and always gives the same answer,
+so it does not reveal which emails have accounts. If the account exists, it
+emails a one-time link to `FRONTEND_URL/reset-password?token=…`, valid for 1
+hour; a new request for the same account within a minute sends nothing.
+Only a SHA-256 hash of the token is stored. `POST /session/reset-password`
+takes `{ token, password }`, sets the new password, spends the token and signs
+the user out of existing sessions.
 
 ### Project structure
 
@@ -201,9 +210,20 @@ DB_USER=postgres
 DB_PASSWORD=replace-with-your-local-password
 DB_NAME=cuq_assessment_tool
 JWT_SECRET=replace-with-a-long-random-secret
+# Password reset emails (optional locally)
+FRONTEND_URL=http://localhost:3001
+BREVO_API_KEY=
+MAIL_FROM=
 ```
 
 `PORT` and `DB_PORT` are optional; their defaults are `3000` and `5432`.
+Password reset emails are sent through the [Brevo](https://www.brevo.com) HTTPS
+API, because Render's free plan blocks SMTP. `BREVO_API_KEY` is an API key from
+Brevo, `MAIL_FROM` a sender address verified in Brevo, and `FRONTEND_URL` the
+address of the front end used in the link (default `http://localhost:3001`).
+`MAIL_FROM_NAME` is optional (default `CUQ Lab`). Without `BREVO_API_KEY`, no
+email is sent and the reset link is written to the server log, which is
+enough for local development.
 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `JWT_SECRET` must be
 configured. Keep real credentials out of version control.
 
@@ -358,7 +378,7 @@ A API usa um prefixo global derivado do nome do pacote:
 
 | Área | Rotas | Acesso |
 | --- | --- | --- |
-| Sessões | `POST /session/register`, `POST /session/login`, `POST /session/refresh` | Públicas |
+| Sessões | `POST /session/register`, `POST /session/login`, `POST /session/refresh`, `POST /session/forgot-password`, `POST /session/reset-password` | Públicas |
 | Perfil do usuário | `GET /user/info`, `PUT /user/alter`, `DELETE /user/remove` | Token de acesso Bearer |
 | Catálogo de chatbots | `GET /chatbot`, `GET /chatbot/:id` | Token de acesso Bearer |
 | Administração de chatbots | `POST /chatbot`, `PUT /chatbot/:id`, `DELETE /chatbot/:id` | Token de administrador |
@@ -374,6 +394,15 @@ públicas de CUQ e progresso esperam o token anônimo no cabeçalho
 `x-participant-token`.
 
 A exportação retorna CSV por padrão. Use `format=json` para receber JSON.
+
+**Redefinição de senha.** `POST /session/forgot-password` recebe
+`{ email, language }` (`language` é `pt` ou `en`, para o e-mail) e responde
+sempre da mesma forma, sem revelar quais e-mails têm conta. Se a conta existir,
+envia um link de uso único para `FRONTEND_URL/reset-password?token=…`, válido
+por 1 hora; um novo pedido para a mesma conta em menos de um minuto não envia
+nada. Só o hash SHA-256 do token é guardado. `POST /session/reset-password`
+recebe `{ token, password }`, define a nova senha, invalida o token e encerra as
+sessões existentes do usuário.
 
 ### Estrutura do projeto
 
@@ -479,9 +508,20 @@ DB_USER=postgres
 DB_PASSWORD=altere-para-sua-senha-local
 DB_NAME=cuq_assessment_tool
 JWT_SECRET=substitua-por-um-segredo-aleatorio-longo
+# E-mails de redefinição de senha (opcionais localmente)
+FRONTEND_URL=http://localhost:3001
+BREVO_API_KEY=
+MAIL_FROM=
 ```
 
 `PORT` e `DB_PORT` são opcionais; os padrões são `3000` e `5432`.
+Os e-mails de redefinição de senha são enviados pela API HTTPS do
+[Brevo](https://www.brevo.com), porque o plano gratuito do Render bloqueia SMTP.
+`BREVO_API_KEY` é uma chave de API do Brevo, `MAIL_FROM` um remetente verificado
+no Brevo e `FRONTEND_URL` o endereço do front-end usado no link (padrão
+`http://localhost:3001`). `MAIL_FROM_NAME` é opcional (padrão `CUQ Lab`). Sem
+`BREVO_API_KEY`, nenhum e-mail é enviado e o link aparece no log do servidor,
+o que basta para desenvolvimento local.
 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` e `JWT_SECRET` precisam ser
 configurados. Não versione credenciais reais.
 
