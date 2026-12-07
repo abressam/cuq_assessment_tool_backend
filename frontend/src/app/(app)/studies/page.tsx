@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fmt } from '@/lib/cuq';
-import { DESIGN_PT } from '@/lib/i18n';
+import { errorMessage } from '@/lib/i18n';
+import { usePrefs } from '@/lib/prefs';
 import { botColor, initials } from '@/lib/ui';
 import type { Study, StudyResults } from '@/lib/types';
 import { Icon } from '@/components/Icon';
@@ -20,9 +21,10 @@ function weightedMean(r: StudyResults | undefined): number | null {
 
 export default function StudiesPage() {
   const { user } = useAuth();
+  const { t, lang } = usePrefs();
   const [studies, setStudies] = useState<Study[] | null>(null);
   const [results, setResults] = useState<Record<number, StudyResults>>({});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     api
@@ -34,7 +36,7 @@ export default function StudiesPage() {
         );
         setResults(Object.fromEntries(entries.filter((e): e is readonly [number, StudyResults] => e !== null)));
       })
-      .catch((err: Error) => setError(err.message));
+      .catch(setError);
   }, []);
 
   const all = Object.values(results);
@@ -50,42 +52,42 @@ export default function StudiesPage() {
     <main className="page">
       <div className="page-head">
         <div className="stack-sm">
-          <p className="eyebrow">Painel</p>
-          <h1>Olá, {firstName}</h1>
-          <p className="muted">Seus estudos de usabilidade de chatbots com o CUQ.</p>
+          <p className="eyebrow">{t.studies.eyebrow}</p>
+          <h1>{t.studies.hello(firstName)}</h1>
+          <p className="muted">{t.studies.subtitle}</p>
         </div>
         <Link className="btn primary" href="/studies/new">
           <Icon name="plus" />
-          Novo estudo
+          {t.nav.newStudy}
         </Link>
       </div>
 
-      {error && <p className="alert">{error}</p>}
+      {error !== null && <p className="alert">{errorMessage(error, lang)}</p>}
 
-      <section className="kpis" aria-label="Resumo">
+      <section className="kpis" aria-label={t.studies.summary}>
         <div className="kpi">
-          <span className="k"><Icon name="clipboard" size={16} />Estudos</span>
+          <span className="k"><Icon name="clipboard" size={16} />{t.studies.kStudies}</span>
           <span className="v">{studies ? studies.length : '–'}</span>
-          <span className="s">criados por você</span>
+          <span className="s">{t.studies.kStudiesSub}</span>
         </div>
         <div className="kpi">
-          <span className="k"><Icon name="users" size={16} />Participantes</span>
+          <span className="k"><Icon name="users" size={16} />{t.studies.kParticipants}</span>
           <span className="v">{participants}</span>
-          <span className="s">aceitaram o termo</span>
+          <span className="s">{t.studies.kParticipantsSub}</span>
         </div>
         <div className="kpi">
-          <span className="k"><Icon name="check" size={16} />Avaliações</span>
+          <span className="k"><Icon name="check" size={16} />{t.studies.kAssessments}</span>
           <span className="v">{assessments}</span>
-          <span className="s">questionários CUQ enviados</span>
+          <span className="s">{t.studies.kAssessmentsSub}</span>
         </div>
         <div className="kpi">
-          <span className="k"><Icon name="chart" size={16} />CUQ médio</span>
+          <span className="k"><Icon name="chart" size={16} />{t.studies.kMean}</span>
           <span className="v">{fmt(overall)}</span>
-          <span className="s">de 0 a 100, todos os estudos</span>
+          <span className="s">{t.studies.kMeanSub}</span>
         </div>
       </section>
 
-      {!studies && !error && (
+      {!studies && error === null && (
         <div className="cards">
           {[0, 1, 2].map((i) => (
             <div key={i} className="skeleton" style={{ height: 220 }} />
@@ -98,21 +100,18 @@ export default function StudiesPage() {
           <span className="done-mark" style={{ background: 'var(--warm-soft)', color: 'var(--warm)' }}>
             <Icon name="sparkle" size={30} />
           </span>
-          <h2>Crie seu primeiro estudo</h2>
-          <p className="muted">
-            Escolha um ou mais chatbots, escreva a tarefa e o termo de consentimento e compartilhe o link. As respostas do
-            CUQ aparecem aqui assim que os participantes terminarem.
-          </p>
+          <h2>{t.studies.emptyTitle}</h2>
+          <p className="muted">{t.studies.emptyBody}</p>
           <Link className="btn primary" href="/studies/new">
             <Icon name="plus" />
-            Criar estudo
+            {t.studies.createStudy}
           </Link>
         </div>
       )}
 
       {studies && studies.length > 0 && (
         <section className="stack">
-          <h2>Estudos</h2>
+          <h2>{t.studies.heading}</h2>
           <div className="cards">
             {studies.map((study) => {
               const r = results[study.id];
@@ -122,7 +121,7 @@ export default function StudiesPage() {
                   <div className="row between" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
                     <div className="stack-sm" style={{ minWidth: 0 }}>
                       <div className="chips">
-                        <span className="chip warm">{DESIGN_PT[study.designType]}</span>
+                        <span className="chip warm">{t.design[study.designType]}</span>
                         <span className="chip">{study.language}</span>
                       </div>
                       <h2>{study.title}</h2>
@@ -154,7 +153,7 @@ export default function StudiesPage() {
               <span className="plus">
                 <Icon name="plus" size={22} />
               </span>
-              Novo estudo
+              {t.nav.newStudy}
             </Link>
           </div>
         </section>

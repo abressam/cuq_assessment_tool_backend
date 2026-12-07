@@ -5,6 +5,8 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { Chatbot } from '@/lib/types';
 import { useToast } from '@/components/Toast';
+import { errorMessage } from '@/lib/i18n';
+import { usePrefs } from '@/lib/prefs';
 
 const EMPTY = { name: '', description: '', url: '' };
 
@@ -12,21 +14,23 @@ const EMPTY = { name: '', description: '', url: '' };
 export default function ChatbotsAdminPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const { t, lang } = usePrefs();
+  const a = t.admin;
   const [chatbots, setChatbots] = useState<Chatbot[] | null>(null);
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(() => {
-    api.chatbots().then(setChatbots).catch((err: Error) => setError(err.message));
+    api.chatbots().then(setChatbots).catch(setError);
   }, []);
   useEffect(load, [load]);
 
   if (!user?.isAdmin) {
     return (
       <main className="page narrow">
-        <p className="alert">Apenas administradores podem editar o catálogo de chatbots.</p>
+        <p className="alert">{a.onlyAdmins}</p>
       </main>
     );
   }
@@ -43,11 +47,11 @@ export default function ChatbotsAdminPage() {
     try {
       if (editing === 'new') await api.createChatbot(form);
       else if (typeof editing === 'number') await api.updateChatbot(editing, form);
-      toast(editing === 'new' ? 'Chatbot adicionado' : 'Chatbot atualizado');
+      toast(editing === 'new' ? a.added : a.updated);
       setEditing(null);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.');
+      setError(err);
     }
   }
 
@@ -55,35 +59,35 @@ export default function ChatbotsAdminPage() {
     setError(null);
     try {
       await api.deleteChatbot(id);
-      toast('Chatbot removido');
+      toast(a.removed);
       setConfirmDelete(null);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível remover (ele pode estar em uso por um estudo).');
+      setError(err);
     }
   }
 
   const formPanel = (
     <form className="panel" onSubmit={save}>
-      <h2>{editing === 'new' ? 'Novo chatbot' : 'Editar chatbot'}</h2>
+      <h2>{editing === 'new' ? a.newBot : a.editBot}</h2>
       <label className="f" htmlFor="cb-name">
-        Nome
+        {a.name}
         <input id="cb-name" type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
       </label>
       <label className="f" htmlFor="cb-desc">
-        Descrição
+        {a.description}
         <input id="cb-desc" type="text" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
       </label>
       <label className="f" htmlFor="cb-url">
-        Link de acesso
+        {a.url}
         <input id="cb-url" type="url" required placeholder="https://" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
       </label>
       <div className="row">
         <button className="btn primary" type="submit">
-          Salvar
+          {t.common.save}
         </button>
         <button className="btn ghost" type="button" onClick={() => setEditing(null)}>
-          Cancelar
+          {t.common.cancel}
         </button>
       </div>
     </form>
@@ -93,25 +97,25 @@ export default function ChatbotsAdminPage() {
     <main className="page">
       <div className="row between">
         <div>
-          <p className="eyebrow">Administração</p>
-          <h1>Catálogo de chatbots</h1>
+          <p className="eyebrow">{a.eyebrow}</p>
+          <h1>{a.title}</h1>
         </div>
         <button className="btn primary" onClick={() => startEdit(null)}>
-          Adicionar chatbot
+          {a.add}
         </button>
       </div>
-      <p className="muted">Os pesquisadores escolhem os chatbots dos estudos a partir deste catálogo. A ferramenta guarda só o nome e o link externo.</p>
-      {error && <p className="alert">{error}</p>}
+      <p className="muted">{a.lead}</p>
+      {error !== null && <p className="alert">{errorMessage(error, lang)}</p>}
       {editing !== null && formPanel}
       <div className="panel">
-        {!chatbots && <p className="muted">Carregando…</p>}
+        {!chatbots && <p className="muted">{t.common.loading}</p>}
         {chatbots && (
           <div className="tbl-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nome</th>
-                  <th>Link</th>
+                  <th>{a.name}</th>
+                  <th>{a.link}</th>
                   <th />
                 </tr>
               </thead>
@@ -131,15 +135,15 @@ export default function ChatbotsAdminPage() {
                     <td className="num">
                       <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
                         <button className="btn sm" onClick={() => startEdit(c)}>
-                          Editar
+                          {t.common.edit}
                         </button>
                         {confirmDelete === c.id ? (
                           <button className="btn sm danger" onClick={() => remove(c.id)}>
-                            Confirmar
+                            {t.common.confirm}
                           </button>
                         ) : (
                           <button className="btn sm ghost" onClick={() => setConfirmDelete(c.id)}>
-                            Remover
+                            {t.common.remove}
                           </button>
                         )}
                       </div>

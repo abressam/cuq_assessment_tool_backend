@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ApiError, publicApi } from '@/lib/api';
-import { participantText } from '@/lib/i18n';
+import { errorMessage, langOfStudy, MESSAGES, type Lang } from '@/lib/i18n';
+import { usePrefs } from '@/lib/prefs';
 import type {
   AgeGroup,
   Chatbot,
@@ -17,12 +18,18 @@ import { botColor, initials } from '@/lib/ui';
 
 type Step =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string; canRestart?: boolean }
+  | { kind: 'error'; error: unknown; sessionLost?: boolean }
   | { kind: 'consent' }
   | { kind: 'profile' }
   | { kind: 'intro'; chatbot: Chatbot }
   | { kind: 'items'; chatbot: Chatbot }
   | { kind: 'done' };
+
+/** Participant text in one language, plus the age-group labels. */
+function textFor(lang: Lang) {
+  return { ...MESSAGES[lang].p, ageLabel: MESSAGES[lang].ageLabel };
+}
+type T = ReturnType<typeof textFor>;
 
 const tokenKey = (shareToken: string) => `cuq.participant.${shareToken}`;
 
@@ -49,7 +56,11 @@ export default function ParticipantPage() {
   const [order, setOrder] = useState<Chatbot[]>([]);
   const [completed, setCompleted] = useState<number[]>([]);
   const [step, setStep] = useState<Step>({ kind: 'loading' });
-  const t = participantText(study?.language);
+  // Everything follows the study's language. Before the study has loaded (or if the link
+  // is wrong) the browser's language is used instead.
+  const browserLang = usePrefs().lang;
+  const lang: Lang = study ? langOfStudy(study.language) : browserLang;
+  const t = textFor(lang);
 
   const resume = useCallback(
     async (participantToken: string) => {
@@ -72,15 +83,7 @@ export default function ParticipantPage() {
         loaded = await publicApi.study(shareToken);
         setStudy(loaded);
       } catch (err) {
-        setStep({
-          kind: 'error',
-          message:
-            err instanceof ApiError && err.status === 404
-              ? participantText(undefined).notFound
-              : err instanceof Error
-                ? err.message
-                : 'Erro',
-        });
+        setStep({ kind: 'error', error: err });
         return;
       }
       const saved = readToken(shareToken);
@@ -130,7 +133,7 @@ export default function ParticipantPage() {
           : t.doneStep;
 
   return (
-    <div lang={study?.language === 'EN' ? 'en' : 'pt-BR'}>
+    <div lang={lang === 'en' ? 'en' : 'pt-BR'}>
       <header className="p-bar">
         <div className="p-bar-in">
           <span className="brand">
@@ -138,7 +141,7 @@ export default function ParticipantPage() {
             <span>CUQ Lab</span>
           </span>
           <span className="spacer" />
-          <span className="small muted">{study?.language === 'EN' ? 'Usability study' : 'Pesquisa de usabilidade'}</span>
+          <span className="small muted">{t.studyKind}</span>
         </div>
       </header>
       <main className="p-wrap">
@@ -161,8 +164,14 @@ export default function ParticipantPage() {
         {step.kind === 'loading' && <div className="skeleton" style={{ height: 260 }} />}
         {step.kind === 'error' && (
           <div className="panel">
-            <p className="alert">{step.message}</p>
-            {step.canRestart && (
+            <p className="alert">
+              {step.sessionLost
+                ? t.sessionLost
+                : step.error instanceof ApiError && step.error.status === 404
+                  ? t.notFound
+                  : errorMessage(step.error, lang)}
+            </p>
+            {step.sessionLost && (
               <div>
                 <button className="btn" onClick={restart}>
                   {t.restart}
@@ -175,13 +184,14 @@ export default function ParticipantPage() {
           <Consent
             study={study}
             t={t}
+            lang={lang}
             onAccept={async () => {
               if (study.collectDemographics) setStep({ kind: 'profile' });
               else await start({});
             }}
           />
         )}
-        {step.kind === 'profile' && study && <Profile study={study} t={t} onSubmit={start} />}
+        {step.kind === 'profile' && study && <Profile study={study} t={t} lang={lang} onSubmit={start} />}
         {step.kind === 'intro' && study && (
           <Intro
             study={study}
@@ -199,7 +209,8 @@ export default function ParticipantPage() {
             chatbot={step.chatbot}
             isLast={completed.length + 1 >= order.length}
             t={t}
-            onSessionLost={() => setStep({ kind: 'error', message: t.sessionLost, canRestart: true })}
+            lang={lang}
+            onSessionLost={() => setStep({ kind: 'error', error: null, sessionLost: true })}
             onSubmitted={(next) => {
               setCompleted((c) => [...c, step.chatbot.id]);
               setStep(next ? { kind: 'intro', chatbot: next } : { kind: 'done' });
@@ -221,9 +232,17 @@ export default function ParticipantPage() {
   );
 }
 
-type T = ReturnType<typeof participantText>;
-
-function Consent({ study, t, onAccept }: { study: PublicStudy; t: T; onAccept: () => Promise<void> }) {
+function Consent({
+  study,
+  t,
+  lang,
+  onAccept,
+}: {
+  study: PublicStudy;
+  t: T;
+  lang: Lang;
+  onAccept: () => Promise<void>;
+}) {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -256,7 +275,7 @@ function Consent({ study, t, onAccept }: { study: PublicStudy; t: T; onAccept: (
             try {
               await onAccept();
             } catch (err) {
-              setError(err instanceof Error ? err.message : 'Erro');
+              setError(errorMessage(err, lang));
             } finally {
               setBusy(false);
             }
@@ -274,10 +293,12 @@ function Consent({ study, t, onAccept }: { study: PublicStudy; t: T; onAccept: (
 function Profile({
   study,
   t,
+  lang,
   onSubmit,
 }: {
   study: PublicStudy;
   t: T;
+  lang: Lang;
   onSubmit: (input: { ageGroup: AgeGroup; chatbotExperience: ChatbotExperience }) => Promise<void>;
 }) {
   const [age, setAge] = useState('');
@@ -300,7 +321,7 @@ function Profile({
         try {
           await onSubmit({ ageGroup: age as AgeGroup, chatbotExperience: exp as ChatbotExperience });
         } catch (err) {
-          setError(err instanceof Error ? err.message : 'Erro');
+          setError(errorMessage(err, lang));
           setBusy(false);
         }
       }}
@@ -392,6 +413,7 @@ function Questionnaire({
   chatbot,
   isLast,
   t,
+  lang,
   onSubmitted,
   onSessionLost,
 }: {
@@ -400,6 +422,7 @@ function Questionnaire({
   chatbot: Chatbot;
   isLast: boolean;
   t: T;
+  lang: Lang;
   onSubmitted: (next: Chatbot | null) => void;
   onSessionLost: () => void;
 }) {
@@ -419,8 +442,10 @@ function Questionnaire({
       .then(setQuestionnaire)
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) sessionLost.current();
-        else setError(err instanceof Error ? err.message : 'Erro');
+        else setError(errorMessage(err, lang));
       });
+    // lang is read only when an error happens; refetching on a language change is not needed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shareToken, chatbot.id, token]);
 
   if (error && !questionnaire) return <p className="alert">{error}</p>;
@@ -449,7 +474,7 @@ function Questionnaire({
       onSubmitted(result.isComplete ? null : result.nextChatbot);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) onSessionLost();
-      else setError(err instanceof Error ? err.message : 'Erro');
+      else setError(errorMessage(err, lang));
       setBusy(false);
     }
   }

@@ -31,10 +31,16 @@ export function binLabel(index: number): string {
   return `${index * 10}–${index * 10 + 10}`;
 }
 
-/** Formats a number in Brazilian style, or a dash when missing. */
+let numberLocale = 'pt-BR';
+/** Called by the preferences provider so numbers follow the interface language. */
+export function setNumberLocale(locale: string) {
+  numberLocale = locale;
+}
+
+/** Formats a number for the interface language (pt-BR by default), or a dash when missing. */
 export function fmt(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return value.toLocaleString('pt-BR', {
+  return value.toLocaleString(numberLocale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });

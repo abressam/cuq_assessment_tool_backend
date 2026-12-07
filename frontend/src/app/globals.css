@@ -36,35 +36,33 @@
   --radius-sm: 10px;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1118;
-    --surface: #151a24;
-    --raised: #19202c;
-    --sunk: #1e2532;
-    --ink: #e9ecf3;
-    --muted: #9aa3b6;
-    --faint: #6f788c;
-    --line: #262e3d;
-    --line-strong: #364052;
-    --primary: #8fa8ff;
-    --primary-ink: #0e1118;
-    --accent: #8fa8ff;
-    --accent-soft: #1d2747;
-    --warm: #ff8a66;
-    --warm-soft: #3a2119;
-    --c1: #7d9bff;
-    --c2: #ff8a66;
-    --c3: #4fd1b5;
-    --good: #5cc98a;
-    --good-soft: #163323;
-    --warn: #e0a54f;
-    --warn-soft: #3a2c14;
-    --bad: #f07a71;
-    --bad-soft: #3d1d1a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.6);
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  --bg: #0e1118;
+  --surface: #151a24;
+  --raised: #19202c;
+  --sunk: #1e2532;
+  --ink: #e9ecf3;
+  --muted: #9aa3b6;
+  --faint: #6f788c;
+  --line: #262e3d;
+  --line-strong: #364052;
+  --primary: #8fa8ff;
+  --primary-ink: #0e1118;
+  --accent: #8fa8ff;
+  --accent-soft: #1d2747;
+  --warm: #ff8a66;
+  --warm-soft: #3a2119;
+  --c1: #7d9bff;
+  --c2: #ff8a66;
+  --c3: #4fd1b5;
+  --good: #5cc98a;
+  --good-soft: #163323;
+  --warn: #e0a54f;
+  --warn-soft: #3a2c14;
+  --bad: #f07a71;
+  --bad-soft: #3d1d1a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -223,7 +221,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 /* ---------- forms ---------- */
-label.f { display: flex; flex-direction: column; gap: 7px; font-weight: 600; font-size: 0.88rem; min-width: 0; }
+label.f, div.f { display: flex; flex-direction: column; gap: 7px; font-weight: 600; font-size: 0.88rem; min-width: 0; }
 input[type=text], input[type=email], input[type=password], input[type=url], input[type=date], select, textarea {
   width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface);
   padding: 11px 13px; font-weight: 400; transition: border-color 0.15s, box-shadow 0.15s;
@@ -356,8 +354,8 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .tab { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 8px 14px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 0.9rem; border-radius: 9px; white-space: nowrap; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(19, 26, 43, 0.12); }
-.segmented { display: inline-flex; gap: 4px; padding: 4px; background: var(--sunk); border-radius: 12px; }
-.segmented button { border: 0; background: none; padding: 7px 14px; cursor: pointer; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.segmented { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; background: var(--sunk); border-radius: 12px; }
+.segmented button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 7px 14px; cursor: pointer; border-radius: 9px; font-weight: 600; color: var(--muted); }
 .segmented button[aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(19, 26, 43, 0.12); }
 
 /* tables and charts */
@@ -433,3 +431,15 @@ pre.out { font-family: var(--font-mono); font-size: 0.78rem; background: var(--s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- language and theme switches ---------- */
+.lang-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunk); }
+.lang-switch button { border: 0; background: none; cursor: pointer; padding: 4px 9px; border-radius: 7px; font: inherit; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+.lang-switch button[aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(19, 26, 43, 0.14); }
+.icon-btn { padding: 6px; }
+.side-prefs { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 10px; margin-top: auto; }
+.side-prefs + .side-user { margin-top: 0; }
+.auth-prefs { position: absolute; z-index: 2; top: 22px; right: 24px; }
+.auth .lang-switch { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line-strong); }
+.auth .lang-switch button[aria-pressed=true] { background: rgba(255, 255, 255, 0.14); color: #fff; box-shadow: none; }
+.p-bar .lang-note { font-size: 0.8rem; }

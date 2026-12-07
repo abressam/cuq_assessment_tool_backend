@@ -1,29 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/prefs';
 
 // Night-sky illustration for the auth pages. On load it plays a short story: a chatbot greets,
 // the user replies, a CUQ item gets answered and the score dial counts up. A glass card below
 // rotates through accurate facts about the questionnaire.
-
-const FACTS = [
-  {
-    text: '16 afirmações, escala de 1 a 5 e um único escore de 0 a 100.',
-    source: 'Chatbot Usability Questionnaire · Holmes et al., 2019',
-  },
-  {
-    text: 'Itens ímpares descrevem qualidades; os pares, problemas. O cálculo inverte os pares antes de somar.',
-    source: 'Como o escore é calculado',
-  },
-  {
-    text: 'Personalidade, acolhimento inicial, navegação, compreensão, respostas e tratamento de erros.',
-    source: 'O que o CUQ mede',
-  },
-  {
-    text: 'Em estudos comparativos, a ordem dos chatbots é contrabalançada entre os participantes.',
-    source: 'Delineamento intra-sujeitos',
-  },
-];
 
 // Deterministic star field.
 const STARS = Array.from({ length: 60 }, (_, i) => ({
@@ -39,6 +21,8 @@ const R = 46;
 const C = 2 * Math.PI * R; // 289.03
 
 export function HeroArt() {
+  const t = useT();
+  const FACTS = t.hero;
   const [fact, setFact] = useState(0);
   const [shown, setShown] = useState(0);
 
@@ -48,7 +32,7 @@ export function HeroArt() {
       setShown(SCORE);
       return;
     }
-    const rotate = setInterval(() => setFact((f) => (f + 1) % FACTS.length), 7000);
+    const rotate = setInterval(() => setFact((f) => (f + 1) % 4), 7000);
     // count the dial up in sync with its CSS sweep (starts at 2.6s, lasts 1.6s)
     let raf = 0;
     const start = performance.now() + 2600;
@@ -142,7 +126,7 @@ export function HeroArt() {
           <g className="float f3">
             <rect x="120" y="320" width="360" height="150" rx="26" fill="url(#card)" stroke="#FFFFFF" strokeOpacity="0.28" />
             <text x="148" y="356" fill="#FFFFFF" fillOpacity="0.85" fontSize="15" fontFamily="var(--font-body)" fontWeight="600">
-              O chatbot me entendeu bem.
+              {t.heroItem}
             </text>
             <rect x="148" y="368" width="150" height="7" rx="3.5" fill="#FFFFFF" opacity="0.25" />
             {[0, 1, 2, 3, 4].map((i) => (
@@ -177,7 +161,7 @@ export function HeroArt() {
               transform="rotate(-90)"
             />
             <text y="8" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="600" fontFamily="var(--font-display)">
-              {shown.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+              {shown.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
             </text>
             <text y="30" textAnchor="middle" fill="#FFFFFF" fillOpacity="0.6" fontSize="11" letterSpacing="2.5" fontFamily="var(--font-body)">
               CUQ
@@ -193,7 +177,7 @@ export function HeroArt() {
         <p className="hero-fact-source">{FACTS[fact].source}</p>
         <div className="hero-dots">
           {FACTS.map((_, i) => (
-            <button key={i} type="button" aria-label={`Mostrar fato ${i + 1}`} aria-current={i === fact} onClick={() => setFact(i)} />
+            <button key={i} type="button" aria-label={t.heroDot(i + 1)} aria-current={i === fact} onClick={() => setFact(i)} />
           ))}
         </div>
       </div>
