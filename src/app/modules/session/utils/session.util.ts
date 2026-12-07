@@ -35,3 +35,12 @@ export function generatePasswordSalt(): string {
 export function encodePassword(salt: string, password: string): string {
   return Crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
 }
+/** Random token for a password reset link (URL-safe, 256 bits). */
+export function generateResetToken(): string {
+  return Crypto.randomBytes(32).toString('base64url');
+}
+
+/** Hash stored in place of the reset token itself. */
+export function hashResetToken(token: string): string {
+  return Crypto.createHash('sha256').update(token).digest('hex');
+}

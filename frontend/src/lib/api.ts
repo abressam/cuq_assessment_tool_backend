@@ -172,6 +172,19 @@ export const api = {
       auth: false,
     }),
 
+  forgotPassword: (email: string, language: 'pt' | 'en') =>
+    json<{ message: string }>('/session/forgot-password', {
+      method: 'POST',
+      body: { email, language },
+      auth: false,
+    }),
+  resetPassword: (token: string, password: string) =>
+    json<{ message: string }>('/session/reset-password', {
+      method: 'POST',
+      body: { token, password },
+      auth: false,
+    }),
+
   me: () => json<{ user: User }>('/user/info').then((r) => r.user),
   updateMe: (input: Partial<Pick<User, 'name' | 'gender' | 'birthDate'>> & { password?: string }) =>
     json<{ user: User }>('/user/alter', { method: 'PUT', body: input }).then((r) => r.user),

@@ -1,11 +1,14 @@
 import { SessionServiceInterface } from './session.service.interface';
 import { ConfigService } from '@nestjs/config';
 import {
+  BadRequestException,
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Op } from 'sequelize';
 import { InjectModel } from '@nestjs/sequelize';
 import { GetUserResDto } from '@app/modules/user/dtos/responses/get-user-res.dto';
 import { PostLoginResDto } from '@app/modules/session/dtos/responses/post-login-res.dto';
@@ -16,9 +19,23 @@ import {
   getJsonWebToken,
   encodePassword,
   generatePasswordSalt,
+  generateResetToken,
+  hashResetToken,
 } from '@app/modules/session/utils/session.util';
 import { User } from '@app/modules/user/models/user.model';
 import { SessionToken } from '@app/modules/session/models/session-token.model';
+import { PasswordResetToken } from '@app/modules/session/models/password-reset-token.model';
+import { MailService } from '@app/modules/session/services/mail.service';
+import { PostForgotPasswordReqDto } from '@app/modules/session/dtos/requests/post-forgot-password-req.dto';
+import { PostResetPasswordReqDto } from '@app/modules/session/dtos/requests/post-reset-password-req.dto';
+import { MessageResDto } from '@app/modules/session/dtos/responses/message-res.dto';
+
+/** How long a reset link stays valid. */
+export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+/** Minimum gap between two reset emails for the same account. */
+export const RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
+export const FORGOT_PASSWORD_MESSAGE =
+  'If an account exists for this email, a password reset link has been sent';
 
 @Injectable()
 export class SessionService implements SessionServiceInterface {
@@ -27,8 +44,84 @@ export class SessionService implements SessionServiceInterface {
     private userModel: typeof User,
     @InjectModel(SessionToken)
     private sessionTokenModel: typeof SessionToken,
+    @InjectModel(PasswordResetToken)
+    private resetTokenModel: typeof PasswordResetToken,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
+
+  /**
+   * Emails a one-time reset link. The answer is the same whether or not the account
+   * exists, so the endpoint cannot be used to find out which emails are registered.
+   */
+  async requestPasswordReset(
+    body: PostForgotPasswordReqDto,
+  ): Promise<MessageResDto> {
+    const logger = new Logger(SessionService.name);
+    const user = await this.userModel.findOne({
+      where: { email: body.email },
+    });
+    if (!user) return { message: FORGOT_PASSWORD_MESSAGE };
+
+    const now = Date.now();
+    const recent = await this.resetTokenModel.findOne({
+      where: {
+        userId: user.id,
+        requestedAt: { [Op.gt]: new Date(now - RESET_REQUEST_COOLDOWN_MS) },
+      },
+    });
+    if (recent) return { message: FORGOT_PASSWORD_MESSAGE };
+
+    // Only the newest link works.
+    await this.resetTokenModel.destroy({ where: { userId: user.id } });
+    const token = generateResetToken();
+    await this.resetTokenModel.create({
+      userId: user.id,
+      tokenHash: hashResetToken(token),
+      expiresAt: new Date(now + RESET_TOKEN_TTL_MS),
+      requestedAt: new Date(now),
+    });
+
+    const frontendUrl = (
+      this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3001'
+    ).replace(/\/+$/, '');
+    const link = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await this.mailService.sendPasswordReset(
+        { email: user.email, name: user.name },
+        link,
+        body.language ?? 'pt',
+      );
+    } catch (error) {
+      logger.error(error);
+    }
+    return { message: FORGOT_PASSWORD_MESSAGE };
+  }
+
+  /** Sets a new password from a valid reset link and signs the user out everywhere. */
+  async resetPassword(body: PostResetPasswordReqDto): Promise<MessageResDto> {
+    const record = await this.resetTokenModel.findOne({
+      where: { tokenHash: hashResetToken(body.token) },
+    });
+    if (!record || record.expiresAt.getTime() <= Date.now()) {
+      if (record) await record.destroy();
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+    const user = await this.userModel.findByPk(record.userId);
+    if (!user) {
+      await record.destroy();
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    const passwordSalt = generatePasswordSalt();
+    await user.update({
+      password: encodePassword(passwordSalt, body.password),
+      passwordSalt,
+    });
+    await this.resetTokenModel.destroy({ where: { userId: user.id } });
+    await this.sessionTokenModel.destroy({ where: { userId: user.id } });
+    return { message: 'Password updated' };
+  }
 
   async postLogin(body: PostLoginReqDto): Promise<PostLoginResDto> {
     const secret = this.configService.getOrThrow<string>('JWT_SECRET');
